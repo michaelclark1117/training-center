@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Statement Analyzer | Harlow Payments Dallas</title>
+<style>
+  :root{
+    --navy:#0B1F3A; --navy-2:#132C50; --navy-3:#1C3A66; --line:#2A4A78;
+    --gold:#C9A227; --gold-soft:rgba(201,162,39,.14);
+    --text:#EEF2F8; --muted:#9FB0C8; --good:#3FB37F; --warn:#E0A33A; --bad:#E0605A;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--navy);color:var(--text);font-size:15px;line-height:1.45}
+  header{display:flex;align-items:center;justify-content:space-between;padding:16px 24px;border-bottom:1px solid var(--line);background:var(--navy-2)}
+  .brand{display:flex;align-items:center;gap:12px}
+  .mark{width:38px;height:38px;border-radius:8px;background:var(--gold);color:var(--navy);display:grid;place-items:center;font-weight:800}
+  h1{font-size:18px;margin:0}
+  h2{font-size:17px;margin:0 0 12px}
+  .sub{font-size:12px;color:var(--muted)}
+  a.back{color:var(--gold);font-size:13px;text-decoration:none}
+  main{max-width:1180px;margin:0 auto;padding:24px}
+  .card{background:var(--navy-2);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:20px}
+  .hidden{display:none!important}
+  .print-only{display:none}
+  label{display:block;font-size:12px;color:var(--muted);margin:14px 0 6px;text-transform:uppercase;letter-spacing:.04em}
+  input,select,textarea{width:100%;background:var(--navy);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:inherit}
+  textarea{resize:vertical;min-height:70px}
+  button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--navy-3);color:var(--text);padding:10px 16px}
+  button.gold{background:var(--gold);color:var(--navy);border-color:var(--gold);font-weight:700}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .row{display:flex;gap:12px;flex-wrap:wrap}
+  .row>*{flex:1;min-width:160px}
+  .setup-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:20px;align-items:start}
+  .note{font-size:12px;color:var(--muted);margin-top:6px}
+  .err{color:var(--bad);font-size:13px;margin-top:10px;white-space:pre-wrap}
+  .drop{border:2px dashed var(--line);border-radius:12px;padding:26px;text-align:center;cursor:pointer;margin-top:6px;transition:.15s}
+  .drop.over{border-color:var(--gold);background:var(--gold-soft)}
+  .drop b{color:var(--gold)}
+  .files{list-style:none;padding:0;margin:10px 0 0}
+  .files li{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:6px 10px;background:var(--navy);border:1px solid var(--line);border-radius:6px;margin-top:6px}
+  .files button{padding:0 8px;font-size:12px}
+  .steps{margin:0;padding-left:18px}
+  .steps li{margin:6px 0;font-size:14px}
+  .privacy{border-left:3px solid var(--gold);background:var(--gold-soft);padding:10px 12px;border-radius:0 8px 8px 0;font-size:13px;margin-top:14px}
+  /* working */
+  .working{text-align:center;padding:50px 20px}
+  .spin{width:44px;height:44px;border:4px solid var(--line);border-top-color:var(--gold);border-radius:50%;margin:0 auto 16px;animation:sp 1s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  /* report */
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;margin-bottom:16px}
+  .rpt-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+  .rpt-head .m{font-size:22px;font-weight:800}
+  .rpt-head .meta{color:var(--muted);font-size:13px}
+  .tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:3px 8px;border-radius:999px;border:1px solid var(--gold);color:var(--gold)}
+  .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px}
+  .tile{background:var(--navy);border:1px solid var(--line);border-radius:10px;padding:14px}
+  .tile .n{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  .tile .v{font-size:24px;font-weight:800;margin-top:2px}
+  .tile .v.gold{color:var(--gold)}
+  .split{display:flex;height:34px;border-radius:8px;overflow:hidden;margin:14px 0 8px;border:1px solid var(--line)}
+  .split div{display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden}
+  .split .tc{background:#4C6A93}
+  .split .mu{background:var(--bad)}
+  .legend{display:flex;gap:18px;font-size:13px;color:var(--muted);flex-wrap:wrap}
+  .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);border-bottom:1px solid var(--line);padding:8px 8px 8px 0;font-weight:600}
+  td{padding:8px 8px 8px 0;border-bottom:1px solid rgba(42,74,120,.6);vertical-align:top}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  tr.tot td{font-weight:800;border-bottom:none}
+  .conf{font-size:10px;font-weight:700;text-transform:uppercase;padding:2px 6px;border-radius:4px;margin-left:6px}
+  .conf.low{background:rgba(224,96,90,.18);color:var(--bad)}
+  .conf.medium{background:rgba(224,163,58,.18);color:var(--warn)}
+  .small{font-size:12px;color:var(--muted)}
+  .opts{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .opt{background:var(--navy);border:1px solid var(--line);border-radius:12px;padding:18px}
+  .opt.best{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+  .opt h3{margin:0 0 4px;font-size:16px}
+  .opt .save{font-size:30px;font-weight:800;color:var(--good);margin:10px 0 0}
+  .opt dl{display:grid;grid-template-columns:1fr auto;gap:6px 12px;margin:12px 0 0;font-size:14px}
+  .opt dt{color:var(--muted)} .opt dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+  .warnbox{border-left:3px solid var(--warn);background:rgba(224,163,58,.08);padding:10px 12px;border-radius:0 8px 8px 0;font-size:13px;margin-top:12px}
+  .rep{border:2px dashed var(--gold)}
+  .rep h2{color:var(--gold)}
+  .tp{padding:10px 12px;background:var(--navy);border-radius:8px;margin:8px 0;border-left:4px solid var(--good)}
+  .tp .d{font-size:12px;color:var(--good);font-weight:700}
+  .ob{padding:10px 12px;background:var(--navy);border-radius:8px;margin:8px 0;border-left:4px solid var(--warn)}
+  .ob b{display:block}
+  ul.plain{margin:6px 0 0;padding-left:18px} ul.plain li{margin:4px 0}
+  .next{font-size:14px}
+  @media(max-width:900px){.setup-grid,.opts{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(2,1fr)}}
+
+  /* print: merchant-ready, light */
+  @media print{
+    @page{margin:14mm}
+    body{background:#fff;color:#111;font-size:12px}
+    header{background:#fff;border-bottom:3px solid var(--gold);padding:0 0 10px}
+    header .sub{color:#555}
+    a.back,.toolbar,#setup,#working,.no-print{display:none!important}
+    body.hide-rep .rep{display:none!important}
+    main{padding:0;max-width:none}
+    .card,.tile,.opt,.tp,.ob{background:#fff!important;border-color:#ccc!important;color:#111;break-inside:avoid}
+    .tile .n,.small,.rpt-head .meta,th,.opt dt,.legend{color:#555}
+    td{border-bottom-color:#ddd}
+    .split .tc{background:#7d93b2!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .split .mu{background:#d9534f!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .legend i{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .tile .v.gold,.opt .save{color:#0B1F3A}
+    .conf,.small .conf{display:none!important}
+    .screen-only{display:none!important}
+    .print-only{display:inline!important}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="mark">HP</div>
+    <div>
+      <h1><span class="screen-only">Statement Analyzer</span><span class="print-only">Processing Statement Review</span></h1>
+      <div class="sub">Harlow Payments Dallas<span class="screen-only"> · Statement forensics &amp; savings proposal</span><span class="print-only"> · 5217 Tennyson Pkwy, Suite 100, Plano, TX</span></div>
+    </div>
+  </div>
+  <a class="back" href="index.html">← Training Center</a>
+</header>
+
+<main>
+<!-- ================= SETUP ================= -->
+<section id="setup">
+  <div class="setup-grid">
+    <div class="card">
+      <h2>Analyze a merchant statement</h2>
+
+      <label for="apiKey">Anthropic API key</label>
+      <input id="apiKey" type="password" placeholder="sk-ant-..." autocomplete="off">
+      <div class="note">Saved only in this browser. It's the same key the other HPD trainers use.</div>
+
+      <label>Statement</label>
+      <div class="drop" id="drop" tabindex="0">
+        <div><b>Drop the statement here</b> or click to choose</div>
+        <div class="note">PDF, or photos of each page (JPG/PNG). Upload every page, including the fee and interchange detail pages.</div>
+      </div>
+      <input id="fileIn" type="file" accept="application/pdf,image/jpeg,image/png,image/webp,image/gif" multiple class="hidden">
+      <ul class="files" id="files"></ul>
+
+      <label>HPD interchange-plus pricing (Option A)</label>
+      <div class="row">
+        <div><input id="icBps" type="number" step="1" min="0" placeholder="Markup (bps)"><div class="note">Basis points over cost</div></div>
+        <div><input id="icItem" type="number" step="0.01" min="0" placeholder="Per item ($)"><div class="note">Per-transaction fee</div></div>
+        <div><input id="icMonthly" type="number" step="0.01" min="0" placeholder="Monthly ($)"><div class="note">Monthly fees total</div></div>
+      </div>
+
+      <label for="tffMonthly">Transact for Free: merchant's monthly cost (Option B)</label>
+      <input id="tffMonthly" type="number" step="0.01" min="0" value="0">
+      <div class="note">Leave at $0 unless the merchant pays a program or equipment fee.</div>
+
+      <label for="notes">Notes for the analyzer (optional)</label>
+      <textarea id="notes" placeholder="e.g. Merchant is a diesel repair shop, mostly keyed-in invoices. Owner says the rep raised fees last spring."></textarea>
+
+      <div style="margin-top:18px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <button class="gold" id="runBtn">Analyze statement</button>
+        <span class="note" id="runNote"></span>
+      </div>
+      <div class="err" id="setupErr"></div>
+    </div>
+
+    <div class="card">
+      <h2>What you'll get</h2>
+      <ol class="steps">
+        <li><b>Snapshot:</b> volume, transactions, average ticket, total fees, effective rate</li>
+        <li><b>Where the money goes:</b> true cost (interchange + card brand fees) vs. processor markup</li>
+        <li><b>Hidden markup:</b> interchange lines padded above published rates, plus junk fees</li>
+        <li><b>Your options with HPD:</b> interchange-plus vs. Transact for Free, monthly and annual savings</li>
+        <li><b>Rep notes:</b> best talking points, likely objections, and what to request next</li>
+      </ol>
+      <div class="privacy">
+        <b>Merchant data:</b> the statement goes straight from this browser to Anthropic for analysis. It isn't saved on this site or in GitHub, and nothing about the merchant is stored after you close the page. Account numbers and MIDs are masked to the last 4 in the report.
+      </div>
+      <div class="note" style="margin-top:12px">Accuracy check: the math is done on this page from the line items the AI reads off the statement. Lines where the published interchange rate is uncertain are flagged <span class="conf medium">verify</span>. Check those before you quote them to a merchant.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= WORKING ================= -->
+<section id="working" class="hidden">
+  <div class="card working">
+    <div class="spin"></div>
+    <div style="font-size:17px;font-weight:700" id="workMsg">Reading the statement…</div>
+    <div class="note">A full statement usually takes 1–3 minutes. Keep this tab open.</div>
+  </div>
+</section>
+
+<!-- ================= REPORT ================= -->
+<section id="report" class="hidden">
+  <div class="toolbar">
+    <label class="no-print" style="display:flex;align-items:center;gap:8px;margin:0;text-transform:none;letter-spacing:0;font-size:13px;color:var(--muted)">
+      <input type="checkbox" id="printRep" style="width:auto"> Include rep notes when printing
+    </label>
+    <button id="printBtn">Print / Save PDF</button>
+    <button id="copyBtn">Copy summary</button>
+    <button class="gold" id="newBtn">New statement</button>
+  </div>
+  <div id="reportBody"></div>
+</section>
+</main>
+
+<script>
+const MODEL = 'claude-sonnet-5-5';
+const FALLBACK_MODEL = 'claude-sonnet-5';      // the model the other HPD trainers use
+const KEY_STORE = 'hpd_trainer_key';           // shared with the other HPD trainers
+const PRICE_STORE = 'hpd_analyzer_pricing';    // HPD pricing inputs only, never merchant data
+const MAX_BYTES = 30 * 1024 * 1024;
+
+const $ = id => document.getElementById(id);
+function store(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+function load(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function el(tag, cls, text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }
+const num = v => { const n = Number(v); return isFinite(n) ? n : 0; };
+const money = n => (n<0?'-':'') + '$' + Math.abs(num(n)).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const money0 = n => (n<0?'-':'') + '$' + Math.round(Math.abs(num(n))).toLocaleString('en-US');
+const pct = (n,d=2) => (num(n)*100).toFixed(d) + '%';
+
+/* ===================== FILES ===================== */
+let files = [];
+function renderFiles(){
+  const ul = $('files'); ul.innerHTML='';
+  files.forEach((f,i)=>{
+    const li = el('li');
+    li.appendChild(el('span',null, f.name + ' · ' + (f.size/1024/1024).toFixed(1) + ' MB'));
+    const b = el('button',null,'Remove'); b.onclick=()=>{ files.splice(i,1); renderFiles(); };
+    li.appendChild(b); ul.appendChild(li);
+  });
+}
+function addFiles(list){
+  $('setupErr').textContent='';
+  for(const f of list){
+    if(!/^(application\/pdf|image\/(jpeg|png|webp|gif))$/.test(f.type)){ $('setupErr').textContent = f.name + ' isn\'t a PDF or image.'; continue; }
+    files.push(f);
+  }
+  renderFiles();
+}
+const drop = $('drop');
+drop.onclick = ()=> $('fileIn').click();
+drop.onkeydown = e => { if(e.key==='Enter'||e.key===' '){ e.preventDefault(); $('fileIn').click(); } };
+$('fileIn').onchange = e => { addFiles(e.target.files); e.target.value=''; };
+['dragenter','dragover'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('over');}));
+['dragleave','drop'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove('over');}));
+drop.addEventListener('drop', e=> addFiles(e.dataTransfer.files));
+
+function toBase64(file){
+  return new Promise((res,rej)=>{
+    const r = new FileReader();
+    r.onload = ()=> res(String(r.result).split(',')[1]);
+    r.onerror = ()=> rej(new Error('Could not read ' + file.name));
+    r.readAsDataURL(file);
+  });
+}
+
+/* ===================== PROMPT ===================== */
+const SYSTEM = `You are the statement forensics analyst for Harlow Payments Dallas (HPD), a merchant services company. You read a merchant's credit card processing statement and extract every number needed for an audit. A page script does the final arithmetic, so your job is accurate extraction and classification.
+
+TERMINOLOGY
+- HPD's zero-fee card program is "Transact for Free". Never call it cash discount, dual pricing, or surcharging. It is positioned as a technology fee, not a surcharge.
+- The cost-based option is interchange-plus (IC+): interchange and card brand fees at cost plus a disclosed HPD markup.
+- Merchants sign HPD's digital application by email through CardPointe CoPilot.
+
+HOW TO READ THE STATEMENT
+1. Read every page before concluding anything. Fees hide on summary pages, interchange detail, fee detail, and adjustment/chargeback sections.
+2. Capture merchant DBA, processor, platform if identifiable, statement period, the last 4 digits of the MID only, total sales volume, transaction count, and card mix.
+3. Capture TOTAL FEES as the statement states it. Check whether your fee lines add up to it and report any gap honestly.
+4. Classify the pricing model: flat-rate, tiered, interchange-plus, subscription, or hybrid, and say how you can tell.
+
+FEE LINES. List every fee line on the statement, one per line, with no double counting between summary and detail pages (use the most detailed version). Each line's category is one of:
+- "interchange": a card brand interchange category line
+- "card_brand": assessments and network fees (Visa/MC/Discover/Amex assessments, NABU, FANF, APF, Kilobyte, network access, etc.)
+- "processor_markup": disclosed discount rate, bps over cost, per-item/authorization fees, tiered mid/non-qual surcharges
+- "junk_fee": statement/monthly, PCI non-compliance, PCI program, annual, "regulatory"/"compliance", batch, IRS/TIN, minimum discount, etc.
+- "equipment": terminal/equipment lease or rental, gateway fee
+- "other": chargebacks, adjustments, anything else
+
+For every line, split its amount into true_cost + markup so they add up to the amount:
+- card_brand lines: true_cost = amount, markup = 0, unless the charged rate is visibly above the card brand's published rate. Then put the excess in markup.
+- interchange lines: compare the charged rate and per-item fee with the card brand's PUBLISHED interchange rate for that exact category. true_cost = volume x published rate + count x published per-item; markup = amount - true_cost. This padding is the most important finding of the audit, because processors disguise markup as interchange. Set rate_confidence to "high" only when you are sure of the current published rate for that exact category. Otherwise use "medium" or "low". Never invent a difference: if you can't tell, set markup to 0 and say so in the note. Regulated debit (Reg II/Durbin) has a capped rate, so padding there is clear-cut.
+- processor_markup, junk_fee, equipment lines: true_cost = 0, markup = amount.
+- tiered or flat-rate statements with no interchange detail: estimate the true cost from the card mix using published interchange and assessments, put it in true_cost_estimate, and explain the method. Set the confidence to "medium" or "low".
+
+Never guess a number that isn't on the statement. If a page is unreadable or missing, list it in missing_data.
+
+Then write:
+- talking_points: the 2–3 strongest points ranked by dollar impact and how easy they are for the merchant to verify on their own statement, each with its monthly dollar impact
+- objections: likely objections (contract term, early termination fee, equipment lease, loyalty to their rep, etc.) and what the statement shows about each
+- summary: 2–3 plain-English sentences for the merchant, factual and not disparaging. Let the numbers speak.
+
+Submit everything with the submit_analysis tool.`;
+
+const SCHEMA = {
+  type:'object',
+  properties:{
+    merchant:{type:'object',properties:{
+      dba:{type:'string'}, processor:{type:'string'}, platform:{type:'string'},
+      statement_period:{type:'string'}, period_months:{type:'number',description:'Months covered by the statement, usually 1'},
+      mid_last4:{type:'string'}, address:{type:'string'}
+    }},
+    pricing_model:{type:'string',enum:['flat-rate','tiered','interchange-plus','subscription','hybrid','unknown']},
+    pricing_model_reason:{type:'string'},
+    totals:{type:'object',properties:{
+      sales_volume:{type:'number'}, transaction_count:{type:'number'},
+      total_fees_stated:{type:'number',description:'Total fees exactly as the statement states them'},
+      reconcile_note:{type:'string'}
+    },required:['sales_volume','total_fees_stated']},
+    card_mix:{type:'array',items:{type:'object',properties:{brand:{type:'string'},volume:{type:'number'},count:{type:'number'}}}},
+    fee_lines:{type:'array',items:{type:'object',properties:{
+      description:{type:'string'},
+      category:{type:'string',enum:['interchange','card_brand','processor_markup','junk_fee','equipment','other']},
+      amount:{type:'number'}, volume:{type:'number'}, count:{type:'number'},
+      rate_charged:{type:'number',description:'As a decimal, e.g. 0.0195 for 1.95%'},
+      per_item_charged:{type:'number'},
+      published_rate:{type:'number',description:'Published interchange rate as a decimal'},
+      published_per_item:{type:'number'},
+      true_cost:{type:'number'}, markup:{type:'number'},
+      rate_confidence:{type:'string',enum:['high','medium','low','n/a']},
+      note:{type:'string'}
+    },required:['description','category','amount','true_cost','markup']}},
+    true_cost_estimate:{type:'object',properties:{amount:{type:'number'},method:{type:'string'},confidence:{type:'string',enum:['high','medium','low']}},
+      description:'Use only when the statement has no interchange detail'},
+    missing_data:{type:'array',items:{type:'string'}},
+    talking_points:{type:'array',items:{type:'object',properties:{point:{type:'string'},monthly_impact:{type:'number'}}}},
+    objections:{type:'array',items:{type:'object',properties:{objection:{type:'string'},what_statement_shows:{type:'string'}}}},
+    summary:{type:'string'}
+  },
+  required:['merchant','totals','fee_lines','summary']
+};
+
+async function callClaude(model, content){
+  const key = $('apiKey').value.trim();
+  const res = await fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST',
+    headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+    body:JSON.stringify({model,max_tokens:16000,system:SYSTEM,
+      messages:[{role:'user',content}],
+      tools:[{name:'submit_analysis',description:'Submit the full statement analysis.',input_schema:SCHEMA}],
+      tool_choice:{type:'tool',name:'submit_analysis'}})
+  });
+  if(!res.ok){
+    let msg = res.status + ' ' + res.statusText, type='';
+    try{ const j = await res.json(); if(j.error){ msg = j.error.message||msg; type=j.error.type||''; } }catch(e){}
+    const err = new Error(msg); err.status = res.status; err.type = type; throw err;
+  }
+  const data = await res.json();
+  const tu = (data.content||[]).find(b=>b.type==='tool_use');
+  if(!tu || !tu.input || !tu.input.totals) throw new Error('The analysis came back incomplete' + (data.stop_reason==='max_tokens' ? ' (statement too long for one pass; try uploading fewer pages at a time).' : '. Please try again.'));
+  return tu.input;
+}
+
+/* ===================== RUN ===================== */
+async function run(){
+  const err = $('setupErr'); err.textContent='';
+  const key = $('apiKey').value.trim();
+  if(!key){ err.textContent='Enter your Anthropic API key first.'; return; }
+  if(!files.length){ err.textContent='Add the statement first.'; return; }
+  const total = files.reduce((s,f)=>s+f.size,0);
+  if(total > MAX_BYTES){ err.textContent='Those files are '+(total/1024/1024).toFixed(1)+' MB. Keep the upload under 30 MB, for example by uploading a PDF instead of large photos.'; return; }
+  store(KEY_STORE, key);
+  store(PRICE_STORE, JSON.stringify({icBps:$('icBps').value, icItem:$('icItem').value, icMonthly:$('icMonthly').value, tffMonthly:$('tffMonthly').value}));
+
+  show('working');
+  $('workMsg').textContent = 'Reading the statement…';
+  try{
+    const content = [];
+    for(const f of files){
+      const data = await toBase64(f);
+      if(f.type==='application/pdf') content.push({type:'document',source:{type:'base64',media_type:'application/pdf',data}});
+      else content.push({type:'image',source:{type:'base64',media_type:f.type,data}});
+    }
+    const notes = $('notes').value.trim();
+    content.push({type:'text',text:'Analyze this processing statement' + (files.length>1?' (all files are pages of the same statement)':'') + '.' + (notes ? '\n\nRep notes: ' + notes : '')});
+    const t1 = setTimeout(()=> $('workMsg').textContent='Checking each interchange line against published rates…', 25000);
+    const t2 = setTimeout(()=> $('workMsg').textContent='Separating true cost from processor markup…', 60000);
+    let a;
+    try{ a = await callClaude(MODEL, content); }
+    catch(e){
+      if(e.status===404 || /model/i.test(e.message) && e.status===400){ a = await callClaude(FALLBACK_MODEL, content); }
+      else throw e;
+    }
+    clearTimeout(t1); clearTimeout(t2);
+    renderReport(a);
+    show('report');
+    window.scrollTo(0,0);
+  }catch(e){
+    show('setup');
+    let m = e.message || String(e);
+    if(e.status===401) m = 'That API key was rejected. Check that it was copied correctly.';
+    if(e.status===429) m = 'Rate limit reached on this API key. Wait a minute and try again.';
+    if(e.status===413) m = 'The upload is too large. Try a PDF instead of photos, or fewer pages.';
+    err.textContent = 'Analysis failed: ' + m;
+  }
+}
+
+function show(id){ ['setup','working','report'].forEach(s=> $(s).classList.toggle('hidden', s!==id)); }
+
+/* ===================== MATH ===================== */
+function compute(a){
+  const lines = (a.fee_lines||[]).map(l=>{
+    const amount = num(l.amount);
+    let tc = num(l.true_cost), mu = num(l.markup);
+    if(['processor_markup','junk_fee','equipment'].includes(l.category)){ tc = 0; mu = amount; }
+    if(Math.abs(tc + mu - amount) > 0.02){ mu = amount - tc; }   // keep each line internally consistent
+    return {...l, amount, true_cost:tc, markup:mu};
+  });
+  const volume = num(a.totals.sales_volume);
+  const count = num(a.totals.transaction_count);
+  const stated = num(a.totals.total_fees_stated);
+  const linesTotal = lines.reduce((s,l)=>s+l.amount,0);
+  const totalFees = stated > 0 ? stated : linesTotal;
+  const gap = totalFees - linesTotal;
+
+  const hasIcDetail = lines.some(l=>l.category==='interchange');
+  let trueCost = lines.reduce((s,l)=>s+l.true_cost,0);
+  let estimated = false;
+  if(!hasIcDetail && a.true_cost_estimate && num(a.true_cost_estimate.amount) > 0){
+    trueCost = num(a.true_cost_estimate.amount); estimated = true;
+  }
+  trueCost = Math.min(trueCost, totalFees);
+  const markupTotal = totalFees - trueCost;
+
+  const sum = (cat)=> lines.filter(l=>l.category===cat).reduce((s,l)=>s+l.markup,0);
+  const hidden = lines.filter(l=>l.category==='interchange' && l.markup > 0.005);
+  const hiddenTotal = hidden.reduce((s,l)=>s+l.markup,0);
+  const junk = lines.filter(l=>['junk_fee','equipment'].includes(l.category));
+  const disclosed = sum('processor_markup');
+
+  const months = num(a.merchant && a.merchant.period_months) > 0 ? num(a.merchant.period_months) : 1;
+  const perMonth = v => v / months;
+
+  // HPD options (monthly)
+  const bps = parseFloat($('icBps').value), item = parseFloat($('icItem').value), mo = parseFloat($('icMonthly').value);
+  const icPriced = !isNaN(bps) || !isNaN(item) || !isNaN(mo);
+  const optA = icPriced ? perMonth(trueCost) + perMonth(volume) * (isNaN(bps)?0:bps)/10000 + perMonth(count) * (isNaN(item)?0:item) + (isNaN(mo)?0:mo) : null;
+  const optB = num($('tffMonthly').value);
+  const curMonthly = perMonth(totalFees);
+
+  return {lines, volume, count, totalFees, stated, linesTotal, gap, trueCost, estimated, markupTotal,
+    hidden, hiddenTotal, junk, disclosed, months, curMonthly, optA, optB,
+    eff: volume>0 ? totalFees/volume : 0,
+    avgTicket: count>0 ? volume/count : 0};
+}
+
+/* ===================== REPORT ===================== */
+let lastSummary = '';
+function renderReport(a){
+  const c = compute(a);
+  const m = a.merchant || {};
+  const body = $('reportBody'); body.innerHTML='';
+
+  // --- header + snapshot
+  const s1 = el('div','card');
+  const head = el('div','rpt-head');
+  const left = el('div');
+  left.appendChild(el('div','m', m.dba || 'Merchant'));
+  const metaBits = [m.processor && ('Processor: ' + m.processor + (m.platform ? ' (' + m.platform + ')' : '')), m.statement_period && ('Statement: ' + m.statement_period), m.mid_last4 && ('MID ending ' + String(m.mid_last4).replace(/\D/g,'').slice(-4))].filter(Boolean);
+  left.appendChild(el('div','meta', metaBits.join(' · ')));
+  head.appendChild(left);
+  if(a.pricing_model) head.appendChild(el('span','tag', a.pricing_model + ' pricing'));
+  s1.appendChild(head);
+  const tiles = el('div','tiles');
+  [['Sales volume', money0(c.volume)], ['Transactions', c.count ? c.count.toLocaleString() : '—'], ['Average ticket', c.avgTicket ? money(c.avgTicket) : '—'],
+   ['Total fees', money(c.totalFees)], ['Effective rate', pct(c.eff), true], ['Processor markup', money(c.markupTotal), true],
+   ['Markup as % of sales', c.volume ? pct(c.markupTotal/c.volume) : '—'], ['Hidden in interchange', money(c.hiddenTotal), true]]
+  .forEach(([n,v,g])=>{ const t=el('div','tile'); t.appendChild(el('div','n',n)); t.appendChild(el('div','v'+(g?' gold':''),v)); tiles.appendChild(t); });
+  s1.appendChild(tiles);
+  if(a.pricing_model_reason) s1.appendChild(el('p','small', a.pricing_model_reason));
+  if(Math.abs(c.gap) > 1 && c.stated > 0){
+    s1.appendChild(el('div','warnbox', 'The fee lines found add up to ' + money(c.linesTotal) + ', but the statement shows ' + money(c.stated) + ' in total fees (a ' + money(Math.abs(c.gap)) + ' gap). ' + ((a.totals && a.totals.reconcile_note) || 'Check the statement for fees that weren\'t itemized.')));
+  }
+  body.appendChild(s1);
+
+  // --- where the money goes
+  const s2 = el('div','card');
+  s2.appendChild(el('h2',null,'Where your money goes'));
+  const tcShare = c.totalFees>0 ? c.trueCost/c.totalFees : 0;
+  const split = el('div','split');
+  const a1 = el('div','tc', tcShare>0.12 ? 'True cost ' + money0(c.trueCost) : ''); a1.style.width = (tcShare*100)+'%';
+  const a2 = el('div','mu', (1-tcShare)>0.12 ? 'Markup ' + money0(c.markupTotal) : ''); a2.style.width = ((1-tcShare)*100)+'%';
+  split.appendChild(a1); split.appendChild(a2); s2.appendChild(split);
+  const lg = el('div','legend');
+  const li1 = el('span'); const i1=el('i'); i1.style.background='#4C6A93'; li1.appendChild(i1); li1.appendChild(document.createTextNode('True cost (interchange + card brand fees): ' + money(c.trueCost) + ' · ' + pct(tcShare,0)));
+  const li2 = el('span'); const i2=el('i'); i2.style.background='var(--bad)'; li2.appendChild(i2); li2.appendChild(document.createTextNode('Processor markup: ' + money(c.markupTotal) + ' · ' + pct(1-tcShare,0)));
+  lg.appendChild(li1); lg.appendChild(li2); s2.appendChild(lg);
+  if(c.estimated) s2.appendChild(el('div','warnbox','This statement doesn\'t itemize interchange, so true cost is an estimate from the card mix: ' + (a.true_cost_estimate.method||'') + ' (confidence: ' + (a.true_cost_estimate.confidence||'medium') + ')'));
+  const brk = el('table'); brk.style.marginTop='14px';
+  brk.innerHTML = '<tr><th>Markup source</th><th class="num">Amount</th></tr>';
+  [['Padded into interchange lines', c.hiddenTotal], ['Disclosed processor markup', c.disclosed], ['Junk, recurring & equipment fees', c.junk.reduce((s,l)=>s+l.markup,0)]].forEach(([n,v])=>{
+    const tr = el('tr'); tr.appendChild(el('td',null,n)); tr.appendChild(el('td','num',money(v))); brk.appendChild(tr);
+  });
+  s2.appendChild(brk);
+  body.appendChild(s2);
+
+  // --- hidden markup
+  const s3 = el('div','card');
+  s3.appendChild(el('h2',null,'Hidden markup found'));
+  if(c.hidden.length){
+    s3.appendChild(el('p','small','These charges are labeled as interchange, but the rate charged is above the card brands\' published rate for that category. The difference is processor markup.'));
+    const t = el('table');
+    t.innerHTML = '<tr><th>Interchange category</th><th class="num">Volume</th><th class="num">Charged</th><th class="num">Published</th><th class="num">Overcharge</th></tr>';
+    c.hidden.slice().sort((x,y)=>y.markup-x.markup).forEach(l=>{
+      const tr = el('tr');
+      const d = el('td',null,l.description);
+      if(l.rate_confidence==='medium'||l.rate_confidence==='low'){ d.appendChild(el('span','conf '+l.rate_confidence,'verify')); }
+      if(l.note){ const n=el('div','small',l.note); d.appendChild(n); }
+      tr.appendChild(d);
+      tr.appendChild(el('td','num', l.volume ? money0(l.volume) : '—'));
+      tr.appendChild(el('td','num', fmtRate(l.rate_charged, l.per_item_charged)));
+      tr.appendChild(el('td','num', fmtRate(l.published_rate, l.published_per_item)));
+      tr.appendChild(el('td','num', money(l.markup)));
+      t.appendChild(tr);
+    });
+    const tr = el('tr','tot'); tr.appendChild(el('td',null,'Total hidden markup')); tr.appendChild(el('td')); tr.appendChild(el('td')); tr.appendChild(el('td')); tr.appendChild(el('td','num',money(c.hiddenTotal))); t.appendChild(tr);
+    s3.appendChild(t);
+  } else {
+    s3.appendChild(el('p','small', c.lines.some(l=>l.category==='interchange') ? 'No padding found on the interchange lines. The markup on this statement is in the disclosed fees below.' : 'This statement doesn\'t itemize interchange, so line-by-line padding can\'t be checked. Ask the merchant for the interchange detail page.'));
+  }
+  if(c.junk.length){
+    s3.appendChild(el('h2',null,'Junk, recurring & equipment fees')).style.marginTop='22px';
+    const t = el('table');
+    t.innerHTML = '<tr><th>Fee</th><th class="num">Amount</th></tr>';
+    c.junk.slice().sort((x,y)=>y.amount-x.amount).forEach(l=>{
+      const tr = el('tr'); const d = el('td',null,l.description); if(l.note) d.appendChild(el('div','small',l.note));
+      tr.appendChild(d); tr.appendChild(el('td','num',money(l.amount))); t.appendChild(tr);
+    });
+    s3.appendChild(t);
+  }
+  body.appendChild(s3);
+
+  // --- options
+  const s4 = el('div','card');
+  s4.appendChild(el('h2',null,'Your options with Harlow Payments'));
+  const per = c.months>1 ? ' (statement covers ' + c.months + ' months; figures shown per month)' : '';
+  s4.appendChild(el('p','small','Current processor: ' + money(c.curMonthly) + ' per month · about ' + money0(c.curMonthly*12) + ' per year' + per + '. Annual figures are estimates based on this statement.'));
+  const opts = el('div','opts');
+  const savA = c.optA!=null ? c.curMonthly - c.optA : null;
+  const savB = c.curMonthly - c.optB;
+  const bestB = savA==null || savB >= savA;
+
+  const oA = el('div','opt' + (!bestB ? ' best' : ''));
+  oA.appendChild(el('h3',null,'Option A: Interchange-plus'));
+  oA.appendChild(el('div','small','True interchange and card brand fees passed through at cost, plus one disclosed HPD markup. No padding, no junk fees.'));
+  if(c.optA!=null){
+    const dl = el('dl');
+    addDL(dl,'New monthly cost', money(c.optA));
+    addDL(dl,'New effective rate', c.volume ? pct(c.optA/(c.volume/c.months)) : '—');
+    addDL(dl,'Monthly savings', money(savA));
+    oA.appendChild(dl);
+    oA.appendChild(el('div','save', money0(savA*12) + ' / year'));
+  } else {
+    oA.appendChild(el('div','warnbox','Enter HPD\'s interchange-plus pricing on the setup screen to show this option.'));
+  }
+  const oB = el('div','opt' + (bestB ? ' best' : ''));
+  oB.appendChild(el('h3',null,'Option B: Transact for Free'));
+  oB.appendChild(el('div','small','The merchant\'s card processing cost goes to effectively zero. A technology fee shown at checkout and on receipts covers the cost of card acceptance.'));
+  const dlB = el('dl');
+  addDL(dlB,'New monthly cost', money(c.optB));
+  addDL(dlB,'Monthly savings', money(savB));
+  oB.appendChild(dlB);
+  oB.appendChild(el('div','save', money0(savB*12) + ' / year'));
+  opts.appendChild(oA); opts.appendChild(oB);
+  s4.appendChild(opts);
+  const nx = el('p','next'); nx.style.marginTop='16px';
+  nx.textContent = 'Next step: we email you a digital application through CardPointe CoPilot to review and e-sign.';
+  s4.appendChild(nx);
+  if(a.summary){ const sm = el('p'); sm.textContent = a.summary; s4.insertBefore(sm, s4.children[1]); }
+  body.appendChild(s4);
+
+  // --- rep notes
+  const s5 = el('div','card rep');
+  s5.appendChild(el('h2',null,'Rep notes (internal, not for the merchant)'));
+  if((a.talking_points||[]).length){
+    s5.appendChild(el('div','small','Top talking points'));
+    a.talking_points.forEach(t=>{ const d=el('div','tp'); if(t.monthly_impact) d.appendChild(el('div','d', money0(t.monthly_impact) + '/mo')); d.appendChild(el('div',null,t.point)); s5.appendChild(d); });
+  }
+  if((a.objections||[]).length){
+    const h=el('div','small','Likely objections'); h.style.marginTop='14px'; s5.appendChild(h);
+    a.objections.forEach(o=>{ const d=el('div','ob'); d.appendChild(el('b',null,o.objection)); d.appendChild(el('span',null,o.what_statement_shows)); s5.appendChild(d); });
+  }
+  const verify = c.hidden.filter(l=>l.rate_confidence==='medium'||l.rate_confidence==='low');
+  const miss = (a.missing_data||[]).slice();
+  if(verify.length) miss.unshift('Verify the published rate on ' + verify.length + ' flagged interchange line' + (verify.length>1?'s':'') + ' before quoting the hidden-markup total.');
+  if(miss.length){
+    const h=el('div','small','Request or verify before the close'); h.style.marginTop='14px'; s5.appendChild(h);
+    const ul=el('ul','plain'); miss.forEach(x=>ul.appendChild(el('li',null,x))); s5.appendChild(ul);
+  }
+  body.appendChild(s5);
+
+  // --- copyable summary
+  lastSummary = [
+    (m.dba||'Merchant') + ' statement review' + (m.statement_period ? ' (' + m.statement_period + ')' : ''),
+    'Volume: ' + money0(c.volume) + ' | Fees: ' + money(c.totalFees) + ' | Effective rate: ' + pct(c.eff),
+    'True cost: ' + money(c.trueCost) + ' | Processor markup: ' + money(c.markupTotal) + ' (hidden in interchange: ' + money(c.hiddenTotal) + ')',
+    c.optA!=null ? 'Option A, interchange-plus: ' + money(c.optA) + '/mo, saves ' + money0(savA*12) + '/yr' : '',
+    'Option B, Transact for Free: ' + money(c.optB) + '/mo, saves ' + money0(savB*12) + '/yr',
+    a.summary || ''
+  ].filter(Boolean).join('\n');
+}
+function addDL(dl,k,v){ dl.appendChild(el('dt',null,k)); dl.appendChild(el('dd',null,v)); }
+function fmtRate(r,p){
+  const parts=[];
+  if(r!=null && isFinite(r) && r>0) parts.push((r*100).toFixed(2)+'%');
+  if(p!=null && isFinite(p) && p>0) parts.push('$'+Number(p).toFixed(2));
+  return parts.join(' + ') || '—';
+}
+
+/* ===================== WIRING ===================== */
+$('runBtn').onclick = run;
+$('newBtn').onclick = ()=>{ files=[]; renderFiles(); $('notes').value=''; $('reportBody').innerHTML=''; lastSummary=''; show('setup'); };
+$('printBtn').onclick = ()=>{ document.body.classList.toggle('hide-rep', !$('printRep').checked); window.print(); };
+$('copyBtn').onclick = async ()=>{ try{ await navigator.clipboard.writeText(lastSummary); $('copyBtn').textContent='Copied'; setTimeout(()=>$('copyBtn').textContent='Copy summary',1500); }catch(e){ $('copyBtn').textContent='Copy failed'; } };
+(function init(){
+  const k = load(KEY_STORE); if(k) $('apiKey').value = k;
+  try{ const p = JSON.parse(load(PRICE_STORE)||'{}'); ['icBps','icItem','icMonthly','tffMonthly'].forEach(id=>{ if(p[id]!=null && p[id]!=='') $(id).value=p[id]; }); }catch(e){}
+})();
+</script>
+</body>
+</html>
